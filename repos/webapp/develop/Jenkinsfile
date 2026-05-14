@@ -1,0 +1,43 @@
+// PulseCI Pipeline Definition — pulseci-webapp (feature/dark-mode branch)
+// Language: Node.js | Priority: LOW (feature branch = +5)
+// Note: Deploy stage is SKIPPED on feature branches
+
+pipeline {
+    agent { label 'node' }
+
+    environment {
+        NODE_ENV = 'development'
+    }
+
+    stages {
+        stage('Init') {
+            steps {
+                echo 'Installing dependencies for feature branch...'
+                sh 'npm install'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo 'Building development bundle...'
+                sh 'npm run build:dev'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running unit tests for dark-mode feature...'
+                sh 'npm test -- --testPathPattern=darkMode'
+                sh 'npm run lint'
+            }
+        }
+
+        stage('Deploy') {
+            // Skipped on feature branches — deploy only on main/release
+            when { branch 'main' }
+            steps {
+                sh 'echo "Deploy skipped for feature branches"'
+            }
+        }
+    }
+}

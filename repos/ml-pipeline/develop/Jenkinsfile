@@ -1,0 +1,37 @@
+// PulseCI Pipeline Definition — pulseci-ml-pipeline (feature/transformer-v2)
+// Language: Java | Priority: LOW-MEDIUM (feature branch = +5, ml project = +8)
+// This branch will have [skip ci] for docs-only commit — good demo!
+
+pipeline {
+    agent { label 'java' }
+
+    stages {
+        stage('Init') {
+            steps {
+                sh 'mvn dependency:resolve -q'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo 'Compiling Transformer v2 module...'
+                sh 'mvn clean compile -pl transformer-module -DskipTests'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running transformer unit tests...'
+                sh 'mvn test -pl transformer-module'
+            }
+        }
+
+        stage('Deploy') {
+            // Feature branches do not deploy
+            when { branch 'main' }
+            steps {
+                sh 'echo "Deploy skipped on feature branch"'
+            }
+        }
+    }
+}

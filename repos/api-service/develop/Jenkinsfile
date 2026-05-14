@@ -1,0 +1,45 @@
+// PulseCI Pipeline Definition — pulseci-api-service (release/v2.1.0)
+// Language: Python | Priority: HIGH (release branch = +25)
+
+pipeline {
+    agent { label 'python' }
+
+    environment {
+        RELEASE_VERSION = 'v2.1.0'
+        FLASK_ENV       = 'production'
+    }
+
+    stages {
+        stage('Init') {
+            steps {
+                echo "Preparing release ${RELEASE_VERSION}..."
+                sh 'pip install -r requirements.txt'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'python -m py_compile app.py'
+                sh 'python setup.py bdist_wheel'
+                echo "Release wheel built: dist/api_service-${RELEASE_VERSION}-py3-none-any.whl"
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'pytest tests/ -v --tb=short'
+                sh 'python -m pytest tests/integration/ -v'
+            }
+        }
+
+        stage('Deploy') {
+            when { branch 'release/*' }
+            steps {
+                echo "Deploying ${RELEASE_VERSION} to staging..."
+                sh 'gunicorn app:app --bind 0.0.0.0:8000'
+                sh 'curl -f http://staging.api.pulseci.dev/health'
+                echo "✅ Release ${RELEASE_VERSION} deployed to staging."
+            }
+        }
+    }
+}
